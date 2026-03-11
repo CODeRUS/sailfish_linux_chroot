@@ -1,24 +1,24 @@
 # sailfish_linux_chroot [Potentially dangerous]
 
-Bunch of scripts to ease creating chrooted ubuntu/sailfish in sailfishos >= 3.3.0.16.
+Bunch of scripts to ease creating chrooted Ubuntu in Sailfish OS >= 3.3.0.16.
 
-Tested only with gnu-bash, procps-ng and psmisc-tools instead busybox replacements installed by default on sailfish >= 4.0.1.x
+Scripts work with busybox ash, ps and fuser (default on Sailfish >= 4.0.1.x).
 
 ### How to
 
 Clone it to non fat partition. Distro image can be created in any place via CHROOT_SRC in variables.sh
 ```
 git clone --depth=1 https://github.com/elros34/sailfish_linux_chroot.git
-cd sailfish_linux_chroot/"Distro"
+cd sailfish_linux_chroot/ubuntu
 devel-su
 ./create.sh
 ```
-It will create shortcuts in sailfish launcher needed to enter, close chroot and helper scripts sfoschroot.sh/ubuchroot.sh in /usr/local/bin/
+It will create shortcuts in Sailfish launcher needed to enter, close chroot and helper script ubuchroot.sh in /usr/local/bin/
 
 ## Ubuntu distro
-Latest working release is 19.04. In later releases: 19.10 - 21.04 weston and qtwayland fail (tested only on one device). Additionally, since 19.10 ubuntu use snap for chromium and other packages but snap fails to work in chroot. The remaining applications started with xwayland might still work. 
+Ubuntu 22.04 LTS amd64. Since 19.10 Ubuntu uses snap for chromium and other packages but snap fails to work in chroot. The remaining applications started with xwayland might still work. 
 
-If you want xfce in landscape mode then make sure you have installed latest [qxcompositor and qdevel-su](https://build.merproject.org/package/show/home:elros34:sailfishapps/qxcompositor), then
+If you want xfce in landscape mode then make sure you have installed latest [qxcompositor](https://build.merproject.org/package/show/home:elros34:sailfishapps/qxcompositor), then
 
 ```
 ./install.sh qxcompositor
@@ -43,20 +43,6 @@ Sailfish's pulseaudio mutes other audio sources so use pavucontrol (pulse audio 
  - Increase dpi in 'Settings Manager/Appearance/Fonts/DPI'
  - Select Default-hdpi theme in 'Settings Manager/Window Manager/Style/Theme'
  - Disable compositing in 'Settings Manager/Window Manager Tweaks/Compositor'
-
-## Sailfish distro
-
-Useful for building packages on device without breaking base system.
-
-Install 'BuildRequires' dependencies [optional rpm spec]
-```
-sfoschroot.sh --build-dep [rpm/*.spec]
-```
-
-Build rpm package [optional rpm spec]
-```
-sfoschroot.sh --build [rpm/*.spec]
-```
 
 ### Debugging 
 

@@ -1,5 +1,5 @@
-#!/bin/bash
+#!/bin/sh
 set -e
-source ../common/common.sh
+. ../common/common.sh
 
 

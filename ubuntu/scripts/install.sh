@@ -1,11 +1,11 @@
 #!/bin/bash
 # Do not edit in chroot, copied from sailfish_linux_chroot
 set -e
-source /usr/share/sfchroot/variables.sh
+source /usr/share/ubuchroot/variables.sh
 eval $TRACE_CMD
 
 if [ $# -eq 0 ]; then
-    print_msg "Usage: $0 (kwin | lxde | weston | qxcompositor | glibc | chromium-browser | qtwayland)"
+    print_msg "Usage: $0 (kwin | lxde | weston | qxcompositor | chromium-browser | qtwayland)"
     exit 1
 fi
 
@@ -39,12 +39,6 @@ for opt in $@; do
         mkdir -p /usr/local/share/X11/xkb/rules
         ln -fs /usr/share/X11/xkb/rules/evdev /usr/local/share/X11/xkb/rules/
         ln -fs /usr/bin/xkbcomp /usr/local/bin/
-        ;;
-    "glibc")
-        echo "libc6 hold" | dpkg --set-selections
-        echo "libc-bin hold" | dpkg --set-selections
-        cd /pkgs/glibc
-        dpkg -i libc6_2*.deb libc6-armel_2*.deb libc-bin_2*.deb locales_2*.deb multiarch-support_2*.deb
         ;;
     "libhybris")
         apt install -y libwayland-client0 libwayland-server0 libegl1 libgles2

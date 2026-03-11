@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/sh
 #
 # Copyright (C) 2017 Preflex
 # Copyright (C) 2017-2021 elros34
@@ -17,34 +17,23 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>
 
 set -e
-source ./common.sh
+. ./common.sh
 
-sfchroot_createsh_img_and_extract() {
+ubuchroot_createsh_img_and_extract() {
     print_info "Due to bug in pkcon which is used in scripts, all your outdated and unrelated packages will be upgraded :O"
 
-    if [ "$(df -TP . | awk '/dev/{print $2}')" == "vfat" ]; then
+    if [ "$(df -TP . | awk '/dev/{print $2}')" = "vfat" ]; then
         print_info "Using fat partition for bash scripts is probably bad idea"
         sleep 3
     fi
     
-    if readlink -f "$(which ps)" | grep -q busybox || \
-       readlink -f "$(which fuser)" | grep -q busybox; then
-        print_info "This system use busybox ps or fuser which are not compatible with scipts! Use gnu-bash, procps-ng and psmisc-tools instead."
-        if [ "$ON_DEVICE" == "1" ]; then
-            print_info "Do you want to install recommended packages? It might break your system! [y/N]"
-            read yn
-            [[ "$yn" != [yY] ]] && exit 1
-            zypper install procps-ng psmisc-tools
-        fi
-    fi
-
-    if [ $(whoami) != "root" ]; then
+    if [ "$(whoami)" != "root" ]; then
         print_info "run me as root!"
         exit 1
     fi
  
-    [ -z "$(which rsync)" ] && sfchroot_pkcon install -y rsync
-    [ -z "$(which sudo)" ] && sfchroot_pkcon install -y sudo
+    [ -z "$(which rsync)" ] && ubuchroot_pkcon install -y rsync
+    [ -z "$(which sudo)" ] && ubuchroot_pkcon install -y sudo
     
     # Never mount /dev twice
     if [ $(mount | grep $CHROOT_DIR | wc -l) -gt 5 ]; then
@@ -53,30 +42,35 @@ sfchroot_createsh_img_and_extract() {
         exit 1
     fi
     
-    if grep -q '\.' <<< $CHROOT_SRC; then
+    if echo "$CHROOT_SRC" | grep -q '\.'; then
         print_info "Using ext4 image $CHROOT_SRC for rootfs. Is that correct? [Y/n]"
         read yn
-        [[ "$yn" == [nN] ]] && exit 1
+        case "$yn" in [nN]*) exit 1 ;; esac
         
         CHROOT_IMG=$CHROOT_SRC
         FREE_SPACE="$(df -h $(dirname $CHROOT_IMG) | tail -n1 | awk '{print $4}')"
         print_info "$FREE_SPACE space available ($IMG_SIZE needed), continue? [Y/n]"
         read yn
-        if [[ "$yn" == [nN] ]]; then
-            ./close.sh
-            exit 1
-        fi
+        case "$yn" in
+            [nN]*)
+                ./close.sh
+                exit 1
+                ;;
+        esac
 
         if [ -f $CHROOT_IMG ]; then
             print_info "$CHROOT_IMG exists, do you want to overwrite it? [y/N]"
             read yn
-            if [[ "$yn" == [yY] ]]; then
-                sfchroot_cleanup
-                /bin/rm -f $CHROOT_IMG
-            else
-                ./close.sh
-                exit 1
-            fi
+            case "$yn" in
+                [yY]*)
+                    ubuchroot_cleanup
+                    /bin/rm -f $CHROOT_IMG
+                    ;;
+                *)
+                    ./close.sh
+                    exit 1
+                    ;;
+            esac
         fi
 
         print_info "Creating image..."
@@ -88,31 +82,21 @@ sfchroot_createsh_img_and_extract() {
         # TODO check whether directory is empty
         print_info "Using directory: \"$CHROOT_SRC/\" for rootfs. Is that correct? [Y/n]"
         read yn
-        [[ "$yn" == [nN] ]] && exit 1
+        case "$yn" in [nN]*) exit 1 ;; esac
         separate_filesystem=0
         mkdir -p $CHROOT_SRC
     fi
 
     mkdir -p $CHROOT_DIR
     touch .copied
-    sfchroot_add_to_copied "$CHROOT_DIR"
+    ubuchroot_add_to_copied "$CHROOT_DIR"
     chown $HOST_USER:$HOST_USER .copied
     
-    sfchroot_mount_img
+    ubuchroot_mount_img
     touch $CHROOT_DIR/.nomedia
     touch $CHROOT_DIR/.chroot
     ln -fs $CHROOT_DIR $DISTRO
     chown --no-dereference $HOST_USER:$HOST_USER $DISTRO
-
-    if [[ "$(uname -r)" == "3.0"* ]]; then
-        TARGET_URL=$TARGET_URL2
-    else
-        print_info "Your kernel version is $(uname -r). Do you want to use kernel 3.0 compatible tarball? [y/N]"
-        read yn
-        if [[ "$yn" == [yY] ]]; then
-            TARGET_URL=$TARGET_URL2
-        fi 
-    fi
 
     TARBALL=$(basename $TARGET_URL)
     if [ ! -e $TARBALL ] || [ $(du -m $TARBALL | cut -f1) -lt 20 ]; then
@@ -127,22 +111,20 @@ sfchroot_createsh_img_and_extract() {
     fi
 
     print_info "Extracting..."
-    if [[ $TARBALL == *"tar.gz" ]]; then
-        tar --numeric-owner -pxzf $TARBALL -C $CHROOT_DIR/
-    elif [[ $TARBALL == *"tar.7z" ]]; then
-        sfchroot_pkcon install -y p7zip-full
-        7z x -so $TARBALL | tar --numeric-owner -pxf - -C $CHROOT_DIR/
-    fi
+    case "$TARBALL" in
+        *"tar.gz")
+            tar --numeric-owner -pxzf $TARBALL -C $CHROOT_DIR/
+            ;;
+        *"tar.7z")
+            ubuchroot_pkcon install -y p7zip-full
+            7z x -so $TARBALL | tar --numeric-owner -pxf - -C $CHROOT_DIR/
+            ;;
+    esac
 
-    ARCH=$(uname -m)
-    if [[ $ARCH == "x86"* ]]; then
-        sfchroot_pkcon install -y qemu-user-static 
-        cp /usr/bin/qemu-arm-static $CHROOT_DIR/usr/bin/
-    fi
 }
 
-sfchroot_createsh_prepare_dirs() {
-    mkdir -p $CHROOT_DIR/usr/share/sfchroot/
+ubuchroot_createsh_prepare_dirs() {
+    mkdir -p $CHROOT_DIR/usr/share/ubuchroot/
     mkdir -p $CHROOT_DIR/home/host-user
     chown $HOST_USER:$HOST_USER $CHROOT_DIR/home/host-user
     mkdir -p $CHROOT_DIR/home/$USER_NAME
@@ -153,52 +135,42 @@ sfchroot_createsh_prepare_dirs() {
     mkdir -p $CHROOT_DIR/parentroot
 }
 
-sfchroot_createsh_prepare_ssh() {
+ubuchroot_createsh_prepare_ssh() {
     mkdir -p $CHROOT_DIR/home/$USER_NAME/.ssh/
     touch $CHROOT_DIR/home/$USER_NAME/.ssh/authorized_keys
     chmod 0600 $CHROOT_DIR/home/$USER_NAME/.ssh/authorized_keys
-    sfchroot_host_user_exe "ssh-keygen -R [localhost]:$SSH_PORT" || true
+    ubuchroot_host_user_exe "ssh-keygen -R [localhost]:$SSH_PORT" || true
 }
 
-sfchroot_createsh_chroot() {
-    sfchroot_mount
-    sfchroot_prepare_and_chroot /usr/share/sfchroot/create.sh
+ubuchroot_createsh_chroot() {
+    ubuchroot_mount
+    ubuchroot_prepare_and_chroot /usr/share/ubuchroot/create.sh
     # test connection and update known_hosts
-    sfchroot_chroot /usr/share/sfchroot/chroot.sh true
-    sfchroot_host_user_exe "ssh -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost true" || true
-    sfchroot_cleanup
+    ubuchroot_chroot /usr/share/ubuchroot/chroot.sh true
+    ubuchroot_host_user_exe "ssh -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost true" || true
+    ubuchroot_cleanup
 }
 
-sfchroot_createsh_install_desktops() {
-    if [ "$ON_DEVICE" == "1" ]; then
-        sfchroot_install_desktop "$DISTRO_PREFIX-shell.desktop"
-        sfchroot_install_desktop "$DISTRO_PREFIX-close.desktop"
+ubuchroot_createsh_install_desktops() {
+    if [ "$ON_DEVICE" = "1" ]; then
+        ubuchroot_install_desktop "$DISTRO_PREFIX-shell.desktop"
+        ubuchroot_install_desktop "$DISTRO_PREFIX-close.desktop"
     fi
 }
 
-sfchroot_createsh_install_qdevel-su() {
-    [ "$ON_DEVICE" == "0" ] && return 
-    if [ -z "$(which qdevel-su)" ]; then
-        sfchroot_pkcon install -y qdevel-su
-        if [ -z "$(which qdevel-su)" ] ; then
-            sfchroot_add_repo_and_install qdevel-su "http://repo.merproject.org/obs/home:/elros34:/sailfishapps"
-        fi
-    fi
+ubuchroot_createsh() {
+    ubuchroot_createsh_img_and_extract
+    ubuchroot_createsh_prepare_dirs
+    ubuchroot_createsh_prepare_ssh
+    ubuchroot_createsh_chroot
+    ubuchroot_createsh_install_desktops
 }
 
-sfchroot_createsh() {
-    sfchroot_createsh_img_and_extract
-    sfchroot_createsh_prepare_dirs
-    sfchroot_createsh_prepare_ssh
-    sfchroot_createsh_chroot
-    sfchroot_createsh_install_desktops
-}
-
-sfchroot_createsh_install_helper() {
+ubuchroot_createsh_install_helper() {
     shPath=/usr/local/bin/"$DISTRO_PREFIX"chroot.sh
     [ ! -f "$DISTRO_PREFIX"chroot.sh ] && return 0
-    sed "s|SFCHROOT_PATH|$PWD|g" "$DISTRO_PREFIX"chroot.sh > $shPath
-    sfchroot_add_to_copied $shPath
+    sed "s|UBCHROOT_PATH|$PWD|g" "$DISTRO_PREFIX"chroot.sh > $shPath
+    ubuchroot_add_to_copied $shPath
     chmod a+x $shPath
 }
 

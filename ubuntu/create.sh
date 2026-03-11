@@ -1,14 +1,13 @@
-#!/bin/bash
+#!/bin/sh
 
 set -e
 cd $(dirname $(readlink -f $0))
-source ./variables.sh
+. ./variables.sh
 eval $TRACE_CMD
-source ../common/create.sh
+. ../common/create.sh
 
-sfchroot_createsh
-sfchroot_createsh_install_helper
-sfchroot_createsh_install_qdevel-su
+ubuchroot_createsh
+ubuchroot_createsh_install_helper
 
 print_info "Image created"
 

@@ -2,7 +2,7 @@
 # Do not edit in chroot, copied from sailfish_linux_chroot
 
 source /root/.bashrc
-source /usr/share/sfchroot/variables.sh
+source /usr/share/ubuchroot/variables.sh
 eval $TRACE_CMD
 
 #[ ! -f /run/dbus/pid ] && dbus-daemon --system --fork

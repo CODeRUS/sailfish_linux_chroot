@@ -1,23 +1,23 @@
-#!/bin/bash
+#!/bin/sh
 set -e
-source ./variables.sh
-source ./common.sh
+. ./variables.sh
+. ./common.sh
 # only for install helper function
-source ../common/create.sh
+. ../common/create.sh
 eval $TRACE_CMD
 
 
-if [ $(whoami) != "root" ]; then
+if [ "$(whoami)" != "root" ]; then
     print_info "run me as root!"
     exit 1
 fi
 
 if [ $# -gt 0 ]; then
-    if [ "$1" == "--all" ] || [ "$1" == "-a" ]; then
+    if [ "$1" = "--all" ] || [ "$1" = "-a" ]; then
         /bin/rm -f .xkeyboard_synced
         /bin/rm -f .screen_dimensions_set
-        sfchroot_host_user_exe "ssh-keygen -R [localhost]:$SSH_PORT" || true
-        sfchroot_createsh_install_helper
+        ubuchroot_host_user_exe "ssh-keygen -R [localhost]:$SSH_PORT" || true
+        ubuchroot_createsh_install_helper
     else
         print_msg "Usage: $0 [OPTION]"
         print_msg "Options: \n  --all, -a   sync also xkeyboard, screen dimensions, known_hosts and helper script"
@@ -28,15 +28,15 @@ fi
 
 MOUNTS=$(mount | grep $CHROOT_DIR | wc -l)
 if [ $MOUNTS -gt 5 ]; then
-    sfchroot_prepare_and_chroot /usr/share/sfchroot/chroot.sh true
+    ubuchroot_prepare_and_chroot /usr/share/ubuchroot/chroot.sh true
 else
     if [ $MOUNTS -gt 0 ]; then
         print_info "$CHROOT_DIR partially mounted"
         ./close.sh
     fi
-    sfchroot_mount_img
-    sfchroot_mount
-    sfchroot_prepare_and_chroot /usr/share/sfchroot/chroot.sh true
+    ubuchroot_mount_img
+    ubuchroot_mount
+    ubuchroot_prepare_and_chroot /usr/share/ubuchroot/chroot.sh true
 fi
 
 print_info "Synchronization completed"

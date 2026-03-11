@@ -1,7 +1,7 @@
-#!/bin/bash
+#!/bin/sh
 set -e
 cd $(dirname $(readlink -f $0))
-source ./common.sh
+. ./common.sh
 eval $TRACE_CMD
 
 [ -f .closing ] && print_info "still closing!" && exit 1
@@ -12,48 +12,51 @@ if [ $# -eq 0 ]; then
 fi
 
 run_qxcompositor() {
-    if [ "$1" == "qxcompositor" ] || [ "$1" == "xfce4" ] || [ "$1" == "chromium" ] || [ "$1" == "chromium-browser" ] || [ "$1" == "xwayland" ]; then
-        if [ "$ON_DEVICE" == "1" ]; then
+    case "$1" in
+        qxcompositor|xfce4|chromium|chromium-browser|xwayland)
+        if [ "$ON_DEVICE" = "1" ]; then
             # TODO: multi instances
-            if [ -n "$(sfchroot_qxcompositor_pid)" ]; then
+            if [ -n "$(ubuchroot_qxcompositor_pid)" ]; then
                 print_info "qxcompositor already running"
-                sfchroot_host_user_exe "invoker -s --type=silica-qt5 qxcompositor"
+                ubuchroot_host_user_exe "invoker -s --type=silica-qt5 qxcompositor"
                 return 0
             fi
 
-            [ "$QXCOMPOSITOR_PORTRAIT" == "1" ] && args="-o portrait"
-            sfchroot_host_user_exe "invoker -s --type=silica-qt5 qxcompositor --wayland-socket-name ../../display/wayland-$DISTRO_PREFIX-1 -u $USER_NAME -p $SSH_PORT $args" &
+            [ "$QXCOMPOSITOR_PORTRAIT" = "1" ] && args="-o portrait"
+            ubuchroot_host_user_exe "invoker -s --type=silica-qt5 qxcompositor --wayland-socket-name ../../display/wayland-$DISTRO_PREFIX-1 -u $USER_NAME -p $SSH_PORT $args" &
 
-            for i in {1..10}; do
+            for i in 1 2 3 4 5 6 7 8 9 10; do
                 [ -f /run/display/wayland-$DISTRO_PREFIX-1.lock ] && break
                 sleep 1
             done
         fi
-    else
-        exit 1
-    fi
+        ;;
+        *)
+            exit 1
+            ;;
+    esac
 }
 
-if [ -z "$(sfchroot_ssh_pid)" ]; then # first start
-    if [ $(whoami) != "root" ]; then
+if [ -z "$(ubuchroot_ssh_pid)" ]; then # first start
+    if [ "$(whoami)" != "root" ]; then
         print_info "chroot not ready, run me as root"
         exit 10
     else
         run_qxcompositor $1
-        if [ "$1" == "qxcompositor" ]; then # just open shell
+        if [ "$1" = "qxcompositor" ]; then # just open shell
             ./chroot.sh
         else
-            ./chroot.sh sudo --login --user=$USER_NAME "/usr/share/sfchroot/start.sh $@"
+            ./chroot.sh sudo --login --user=$USER_NAME "/usr/share/ubuchroot/start.sh $@"
         fi
     fi
 else # chroot ready, ssh to it
     run_qxcompositor $1
-    if [ "$1" == "qxcompositor" ]; then
+    if [ "$1" = "qxcompositor" ]; then
         ./chroot.sh
-    elif [ "$1" == "xwayland" ]; then
-        sfchroot_ssh_tty "/usr/share/sfchroot/start.sh $@"
+    elif [ "$1" = "xwayland" ]; then
+        ubuchroot_ssh_tty "/usr/share/ubuchroot/start.sh $@"
     else
-        sfchroot_ssh "/usr/share/sfchroot/start.sh $@"
+        ubuchroot_ssh "/usr/share/ubuchroot/start.sh $@"
     fi   
 fi
 

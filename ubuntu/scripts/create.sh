@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-source /usr/share/sfchroot/variables.sh
+source /usr/share/ubuchroot/variables.sh
 eval $TRACE_CMD
 
 export PS1="[\u@$DISTRO_PREFIX-chroot: \w]# "
@@ -24,14 +24,14 @@ install -o $USER_NAME -g $USER_NAME /etc/skel/.profile /home/$USER_NAME/
 echo 'source ~/.'"$DISTRO_PREFIX"'rc' >> /home/$USER_NAME/.bashrc
 echo '[ -n "$DBUS_SESSION_BUS_PID" ] && kill "$DBUS_SESSION_BUS_PID" || true' >> /home/$USER_NAME/.bash_logout
 echo 'export PS1="[\u@ubu-chroot: \w]# "' >> /root/.bashrc 
-echo 'CD_FILE=/dev/shm/sfchroot-ubu-cd' >> /root/.bashrc 
+echo 'CD_FILE=/dev/shm/ubuchroot-ubu-cd' >> /root/.bashrc 
 echo '[ -x $CD_FILE ] && source $CD_FILE && rm -f $CD_FILE || true' >> /root/.bashrc 
 mkdir -p /run/user/100000
 chmod 700 /run/user/100000
 chown $USER_NAME:$USER_NAME /run/user/100000
 
-# 19.04 is EOL
-grep -q -e disco-updates -e eoan-updates /etc/apt/sources.list && sed -i 's|ports.ubuntu.com/ubuntu-ports|old-releases.ubuntu.com/ubuntu|g' /etc/apt/sources.list
+# EOL arm releases: replace ports with old-releases (22.04 amd64 uses archive.ubuntu.com)
+grep -q -e disco-updates -e eoan-updates /etc/apt/sources.list 2>/dev/null && sed -i 's|ports.ubuntu.com/ubuntu-ports|old-releases.ubuntu.com/ubuntu|g' /etc/apt/sources.list || true
 apt update
 apt upgrade -y
 apt install -y vim dialog locales command-not-found kbd bash-completion sed dbus-x11 apt-file psmisc sudo openssh-server apt-utils unionfs-fuse bc rsync pcregrep
@@ -55,6 +55,6 @@ chown -R $USER_NAME:$USER_NAME /home/$USER_NAME/.ssh/
 
 apt clean
 
-touch /usr/share/sfchroot/.create_finished
+touch /usr/share/ubuchroot/.create_finished
 
 

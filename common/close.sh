@@ -1,5 +1,5 @@
-#!/bin/bash
-source ./common.sh
+#!/bin/sh
+. ./common.sh
 eval $TRACE_CMD
 
 
@@ -11,10 +11,10 @@ if ! mountpoint -q $CHROOT_DIR; then
     exit 0
 fi
 
-if [ $(whoami) != "root" ]; then
+if [ "$(whoami)" != "root" ]; then
     print_info "run me as root!"
     exit 10
 fi
 
-sfchroot_cleanup force
+ubuchroot_cleanup force
 
