@@ -1,7 +1,10 @@
 #!/bin/sh
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+UBCHROOT_DIR="$(dirname "$SCRIPT_DIR")/ubuntu"
+cd "$UBCHROOT_DIR"
+. ./variables.sh
 . ./common.sh
 eval $TRACE_CMD
-
 
 CHROOT_DIR=${1:-"$CHROOT_DIR"}
 

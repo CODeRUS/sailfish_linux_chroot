@@ -20,9 +20,13 @@ while [ $# -gt 0 ]; do
             shift 2
             case "$DIR" in
                 "$HOST_HOME_DIR"*)
-                    DIR=$(echo "$DIR" | sed "s|$HOST_HOME_DIR|/home/host-user|")
+                    DIR=$(echo "$DIR" | sed "s|^$HOST_HOME_DIR|/home/host-user|")
+                    ;;
+                /*)
+                    DIR="/parentroot$DIR"
                     ;;
             esac
+            export SSHD_CD_DIR="$DIR"
             echo "cd $DIR" > $CD_FILE
             chmod a+rwx $CD_FILE
             chown 100000:100000 $CD_FILE
@@ -57,6 +61,9 @@ if [ -z "$(ubuchroot_ssh_pid)" ] || [ "$AS_ROOT" -eq 1 ]; then # first start
                 ubuchroot_mount
                 if [ "$AS_ROOT" -eq 1 ]; then
                     ubuchroot_prepare_and_chroot /usr/share/ubuchroot/chroot.sh $ARGS
+                elif [ -n "$ARGS" ]; then
+                    # Run command directly in chroot, bypass ssh (avoids hang on su/ssh in devel-su)
+                    ubuchroot_prepare_and_chroot /usr/share/ubuchroot/chroot.sh sudo --login --user=$USER_NAME $ARGS
                 else
                     ubuchroot_prepare_and_chroot /usr/share/ubuchroot/chroot.sh true
                     ubuchroot_wait_for_ssh || exit 1

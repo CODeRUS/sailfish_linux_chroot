@@ -90,17 +90,27 @@ ubuchroot_ssh() {
                 remote_cmd="$@"
                 ;;
             *)
-                remote_cmd=". ~/.${DISTRO_PREFIX}rc; $@"
+                # Run in login shell so PATH (e.g. ~/bin) is set for commands like agent
+                if [ -n "$SSHD_CD_DIR" ]; then
+                    _cmd="cd \"$SSHD_CD_DIR\" && . ~/.${DISTRO_PREFIX}rc && $*"
+                else
+                    _cmd=". ~/.${DISTRO_PREFIX}rc && $*"
+                fi
+                remote_cmd="exec bash -l -c $(shell_quote "$_cmd")"
                 ;;
         esac
         
         if [ "$(whoami)" = "root" ]; then
-            sudo --login --user=$HOST_USER -- ssh -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost "$remote_cmd"
+            sudo --login --user=$HOST_USER -- ssh -t -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost "$remote_cmd"
         else
-            ssh -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost "$remote_cmd"
+            ssh -t -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost "$remote_cmd"
         fi
     else
-        ubuchroot_host_user_exe "ssh -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost"
+        if [ -n "$SSHD_CD_DIR" ]; then
+            ubuchroot_host_user_exe "ssh -t -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost 'cd \"$SSHD_CD_DIR\" && . ~/.${DISTRO_PREFIX}rc && exec bash -l'"
+        else
+            ubuchroot_host_user_exe "ssh -p $SSH_PORT -o StrictHostKeyChecking=no $USER_NAME@localhost"
+        fi
     fi
 }
 
@@ -323,6 +333,7 @@ ubuchroot_cleanup_procs() {
     
     print_info "killing:"
     ubuchroot_fuser_kill
+    sleep 1
 }
 
 ubuchroot_umount() {
@@ -361,7 +372,7 @@ ubuchroot_cleanup() {
         ubuchroot_cleanup_procs
         ubuchroot_umount
         sleep 1
-        CNT="$(ubuchroot_fuser_v 2>/dev/null | wc -w)"
+        CNT="$(ubuchroot_fuser_v 2>/dev/null | wc -l)"
         if [ $CNT -gt 0 ]; then
             ubuchroot_cleanup_procs
             print_info "$CHROOT_DIR busy!\nDo you want to force unmount (y/N)?"
@@ -377,7 +388,7 @@ ubuchroot_cleanup() {
         fi
     else
         # unmount only if nothing was started by the user
-        CNT="$(ubuchroot_fuser_v 2>/dev/null | wc -w)"
+        CNT="$(ubuchroot_fuser_v 2>/dev/null | wc -l)"
         if [ $CNT -gt 1 ]; then
             # mount, unionfs, #dbus-daemon (dbus-launch), sshd, systemd-logind ?
             RES="$(ubuchroot_fuser_v 2>&1 || true)"
@@ -472,7 +483,8 @@ ubuchroot_install_desktop() {
     
     INSTALL_PATH=/usr/local/share/applications/
     grep -q '^MimeType' "desktop/$1" && INSTALL_PATH=/usr/share/applications
-    sed "s|UBCHROOT_PATH|$PWD|g" "desktop/$1" > "$INSTALL_PATH/$1"
+    ROOT_CMD="${ROOT_CMD:-devel-su }"
+    sed -e "s|UBCHROOT_PATH|$PWD|g" -e "s|ROOT_CMD|$ROOT_CMD|g" "desktop/$1" > "$INSTALL_PATH/$1"
     ubuchroot_add_to_copied "$INSTALL_PATH/$1"
     print_info "Installing $1 in $INSTALL_PATH"
     update-desktop-database 2>&1 | grep -v x-maemo-highlight || true

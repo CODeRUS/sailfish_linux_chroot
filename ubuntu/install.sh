@@ -9,11 +9,33 @@ if [ "$(whoami)" != "root" ]; then
     exit 1
 fi
 
+USE_SUDO=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --sudo)
+            USE_SUDO=1
+            export ROOT_CMD="sudo "
+            shift
+            ;;
+        *)
+            break
+            ;;
+    esac
+done
+
 if [ $# -eq 0 ]; then
-    print_msg "Usage: $0 (kwin | lxde | xfce4 | weston | qxcompositor | libhybris | chromium-browser | qtwayland)"
+    print_msg "Usage: $0 [--sudo] (kwin | lxde | xfce4 | weston | qxcompositor | libhybris | chromium-browser | qtwayland | agent)"
+    print_msg "Uninstall: ./uninstall.sh (shell | close | agent | xfce4 | chromium-browser)"
+    print_msg "  --sudo   use sudo instead of devel-su (requires setup-sudo-nopasswd.sh)"
     exit 1
 fi
 
+# agent: install desktop only, no chroot needed
+if [ "$1" = "agent" ] && [ $# -eq 1 ]; then
+    [ "$USE_SUDO" = "1" ] && sh ../common/setup-sudo-nopasswd.sh "$PWD"
+    ubuchroot_install_desktop "$DISTRO_PREFIX-agent.desktop"
+    exit 0
+fi
 
 copy_configs() {
     for opt in $@; do
@@ -47,6 +69,9 @@ copy_configs() {
         "chromium-browser")
             ubuchroot_install_desktop "$DISTRO_PREFIX-chromium-browser.desktop"
             ;;
+        "agent")
+            ubuchroot_install_desktop "$DISTRO_PREFIX-agent.desktop"
+            ;;
         "libhybris"|"qtwayland"|"lxde")
             echo $opt
             ;;
@@ -56,6 +81,8 @@ copy_configs() {
         esac
     done
 }
+
+[ "$USE_SUDO" = "1" ] && sh ../common/setup-sudo-nopasswd.sh "$PWD"
 
 MOUNTS=$(mount | grep $CHROOT_DIR | wc -l)
 if [ $MOUNTS -gt 5 ]; then

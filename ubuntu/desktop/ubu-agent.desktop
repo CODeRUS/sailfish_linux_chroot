@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Categories=Ubuntu;
+Icon=ubu-agent
+Exec=fingerterm -e 'echo -e "\n=== Cursor Agent ===\n";cd $HOME;ROOT_CMD ubuchroot.sh --cd agent;exec bash'
+Name=Cursor Agent
+X-Nemo-Single-Instance=no
+Terminal=false

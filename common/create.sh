@@ -155,6 +155,7 @@ ubuchroot_createsh_install_desktops() {
     if [ "$ON_DEVICE" = "1" ]; then
         ubuchroot_install_desktop "$DISTRO_PREFIX-shell.desktop"
         ubuchroot_install_desktop "$DISTRO_PREFIX-close.desktop"
+        ubuchroot_install_desktop "$DISTRO_PREFIX-agent.desktop"
     fi
 }
 
